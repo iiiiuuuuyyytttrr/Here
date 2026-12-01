@@ -240,87 +240,22 @@ def download_media():
         if not os.path.exists(final_path):
             return jsonify({"error": "File generate hoyni (YouTube bot block ba format restriction thakte pare)."}), 500
 
-        @after_this_request
-        def cleanup(response):
-            try:
-                if os.path.exists(final_path):
-                    os.remove(final_path)
-            except Exception:
-                pass
-            return response
+FROM python:3.11-slim
 
-        return send_file(final_path, as_attachment=True, download_name=download_name)
+RUN apt-get update && \
+    apt-get install -y ffmpeg curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
-    except Exception as e:
-        return jsonify({"error": f"Download error: {str(e)}"}), 500
+WORKDIR /app
 
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-@app.route("/api/clip", methods=["GET"])
-def clip_video():
-    url = (request.args.get("url") or "").strip()
-    start_time = (request.args.get("start") or "00:00:00").strip()
-    end_time = (request.args.get("end") or "00:00:30").strip()
-    height = (request.args.get("height") or "720").strip()
+COPY app.py .
+COPY index.html .
 
-    if not url:
-        return jsonify({"error": "URL is required"}), 400
+EXPOSE 10000
 
-    file_id = str(uuid.uuid4())[:8]
-    final_path = os.path.join(DOWNLOAD_DIR, f"clip_{file_id}.mp4")
+CMD ["gunicorn", "--bind", "0.0.0.0:10000", "--timeout", "300", "--workers", "1", "app:app"]
 
-    try:
-        s_sec = time_to_sec(start_time)
-        e_sec = time_to_sec(end_time)
-        if e_sec <= s_sec:
-            e_sec = s_sec + 15
-
-        opts = get_ytdlp_base_opts()
-        opts.update({
-            "format": f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best",
-            "merge_output_format": "mp4",
-            "outtmpl": final_path,
-            "download_ranges": yt_dlp.utils.download_range_func(None, [(s_sec, e_sec)]),
-            "force_keyframes_at_cuts": True,
-        })
-
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            ydl.download([url])
-
-        if not os.path.exists(final_path):
-            return jsonify({"error": "Clip file generate hoyni."}), 500
-
-        @after_this_request
-        def cleanup(response):
-            try:
-                if os.path.exists(final_path):
-                    os.remove(final_path)
-            except Exception:
-                pass
-            return response
-
-        return send_file(final_path, as_attachment=True, download_name=f"RRvd_Clip_{file_id}.mp4")
-
-    except Exception as e:
-        return jsonify({"error": f"Clip error: {str(e)}"}), 500
-
-
-def time_to_sec(t_str):
-    parts = [float(p) for p in str(t_str).split(":")]
-    if len(parts) == 3:
-        return parts[0] * 3600 + parts[1] * 60 + parts[2]
-    elif len(parts) == 2:
-        return parts[0] * 60 + parts[1]
-    return float(parts[0])
-
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
-00 + parts[1] * 60 + parts[2]
-    elif len(parts) == 2:
-        return parts[0] * 60 + parts[1]
-    return float(parts[0])
-
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=10000)
