@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RRvd — YouTube Video Downloader & Clipper</title>
+  <style>
+    :root {
+      --bg-page: #fdf4f6;
+      --bg-card: #ffffff;
+      --bg-soft: #fff8fa;
+      --text-main: #1b2232;
+      --text-muted: #5c6578;
+      --accent: #c04e68;
+      --accent-hover: #a63d55;
+      --accent-soft: #f9e4e9;
+      --border: #ecd9df;
+      --shadow: 0 12px 32px rgba(192, 78, 104, 0.08);
+    }
+
+    body.dark {
+      --bg-page: #121014;
+      --bg-card: #1b171e;
+      --bg-soft: #231e27;
+      --text-main: #f5eff2;
+      --text-muted: #b3a7b0;
+      --accent: #d45d79;
+      --accent-hover: #e06e89;
+      --accent-soft: #311d25;
+      --border: #332a35;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .brand span {
+      color: var(--text-main);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-btn, .icon-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.2s ease;
+    }
+
+    .pill-btn {
+      padding: 0 14px;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      font-size: 1.1rem;
+    }
+
+    .pill-btn:hover, .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Slide Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 90;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -320px;
+      width: 300px;
+      max-width: 85vw;
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      padding: 24px 20px;
+      z-index: 100;
+      transition: right 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer.open {
+      right: 0;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-link {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .drawer-link.active, .drawer-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Hero Section */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 18px 60px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 850;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.55;
+      max-width: 480px;
+      margin: 0 auto 28px;
+    }
+
+    /* Search & Download Card */
+    .search-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .url-input {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      padding: 0 16px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 54px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.99);
+    }
+
+    /* Results & Clipper Section */
+    .panel {
+      margin-top: 22px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      text-align: left;
+      display: none;
+    }
+
+    .panel.show {
+      display: block;
+    }
+
+    .video-meta {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .video-meta img {
+      width: 116px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      flex-shrink: 0;
+    }
+
+    .video-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .video-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .section-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quality-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    @media (min-width: 540px) {
+      .quality-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .q-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: 0.18s ease;
+    }
+
+    .q-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .q-tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Clip / Cut Box */
+    .clip-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .slider-row {
+      margin: 12px 0 16px;
+    }
+
+    .slider-row label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .time-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .time-field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .time-field input {
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 0 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .clip-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      flex: 1;
+      min-width: 140px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .clip-dl-btn {
+      flex: 1.4;
+      min-width: 160px;
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preview-frame {
+      margin-top: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .preview-frame.show {
+      display: block;
+    }
+
+    .preview-frame iframe {
+      width: 100%;
+      height: 220px;
+      border: 0;
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--accent);
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    /* Social Row */
+    .social-row {
+      margin-top: 28px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .social-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="navbar">
+    <a href="#" class="brand">RR<span>vd</span></a>
+    <div class="nav-actions">
+      <button class="pill-btn" id="langBtn" type="button">🌐 English</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle Theme">☾</button>
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Open Menu">☰</button>
+    </div>
+  </header>
+
+  <!-- Slide Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-header">
+      <strong>RRvd Menu</strong>
+      <button class="icon-btn" id="closeDrawerBtn" type="button">✕</button>
+    </div>
+    <button class="drawer-link active" id="navDownloader" type="button">⬇ Video Downloader</button>
+    <button class="drawer-link" id="navClipper" type="button">✂ YT Video Clip / Cut</button>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="container">
+    <div class="badge">● FREE ONLINE TOOL</div>
+    <h1>YouTube Video Downloader</h1>
+    <p class="subtitle">Download YouTube videos online for free as MP3 or MP4. No installation required.</p>
+
+    <div class="search-card">
+      <input
+        type="text"
+        id="videoInput"
+        class="url-input"
+        placeholder="Search keywords or paste video link..."
+      />
+      <button type="button" id="downloadMainBtn" class="primary-btn">
+        Download <span>→</span>
+      </button>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <!-- Quality & Clip Panel -->
+    <section class="panel" id="resultPanel">
+      <div class="video-meta">
+        <img id="thumbImg" src="" alt="Thumbnail" />
+        <div>
+          <div class="video-title" id="videoTitle">YouTube Video Title</div>
+          <div class="video-sub" id="videoSub">Duration: 03:20 • Ready</div>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>Select Quality (MP4 / MP3)</span>
+        <span id="qualityCount">All Formats</span>
+      </div>
+      <div class="quality-grid" id="qualityGrid"></div>
+
+      <!-- YT Clip / Cut Section -->
+      <div class="clip-box" id="clipSection">
+        <div class="section-label">
+          <span>✂ YT Video Clip / Cut (Start & End)</span>
+          <span id="clipDurationLabel">00:00:00 → 00:00:30</span>
+        </div>
+
+        <div class="slider-row">
+          <label for="startRange">Start Slider (sec): <strong id="startSecText">0s</strong></label>
+          <input type="range" id="startRange" min="0" max="600" value="0" />
+        </div>
+
+        <div class="slider-row">
+          <label for="endRange">End Slider (sec): <strong id="endSecText">30s</strong></label>
+          <input type="range" id="endRange" min="1" max="600" value="30" />
+        </div>
+
+        <div class="time-inputs">
+          <div class="time-field">
+            <label for="startTimeInput">Start Time</label>
+            <input type="text" id="startTimeInput" value="00:00:00" />
+          </div>
+          <div class="time-field">
+            <label for="endTimeInput">End Time</label>
+            <input type="text" id="endTimeInput" value="00:00:30" />
+          </div>
+        </div>
+
+        <div class="clip-actions">
+          <button type="button" class="secondary-btn" id="previewClipBtn">▶ Preview Clip</button>
+          <button type="button" class="clip-dl-btn" id="downloadClipBtn">⬇ Download Clip</button>
+        </div>
+
+        <div class="preview-frame" id="previewFrame">
+          <iframe id="ytPreviewIframe" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <div class="social-row">
+      <a class="social-dot" href="https://youtube.com" target="_blank" rel="noopener">▶</a>
+      <a class="social-dot" href="https://tiktok.com" target="_blank" rel="noopener">♪</a>
+      <a class="social-dot" href="https://facebook.com" target="_blank" rel="noopener">f</a>
+      <a class="social-dot" href="https://instagram.com" target="_blank" rel="noopener">◎</a>
+      <a class="social-dot" href="https://x.com" target="_blank" rel="noopener">𝕏</a>
+    </div>
+  </main>
+
+  <script>
+    const BACKEND_URL = "https://here-nx4n.onrender.com";
+
+    const DEFAULT_QUALITIES = [
+      { quality: "4K (2160p60)", height: 2160, ext: "mp4", type: "video" },
+      { quality: "2K (1440p60)", height: 1440, ext: "mp4", type: "video" },
+      { quality: "1080p60", height: 1080, ext: "mp4", type: "video" },
+      { quality: "720p60", height: 720, ext: "mp4", type: "video" },
+      { quality: "480p", height: 480, ext: "mp4", type: "video" },
+      { quality: "360p", height: 360, ext: "mp4", type: "video" },
+      { quality: "240p", height: 240, ext: "mp4", type: "video" },
+      { quality: "MP3 320kbps", height: 0, ext: "mp3", type: "audio" },
+      { quality: "MP3 128kbps", height: 0, ext: "mp3", type: "audio" }
+    ];
+
+    const videoInput = document.getElementById("videoInput");
+    const downloadMainBtn = document.getElementById("downloadMainBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const resultPanel = document.getElementById("resultPanel");
+    const qualityGrid = document.getElementById("qualityGrid");
+    const thumbImg = document.getElementById("thumbImg");
+    const videoTitle = document.getElementById("videoTitle");
+    const videoSub = document.getElementById("videoSub");
+
+    const startRange = document.getElementById("startRange");
+    const endRange = document.getElementById("endRange");
+    const startSecText = document.getElementById("startSecText");
+    const endSecText = document.getElementById("endSecText");
+    const startTimeInput = document.getElementById("startTimeInput");
+    const endTimeInput = document.getElementById("endTimeInput");
+    const clipDurationLabel = document.getElementById("clipDurationLabel");
+    const previewClipBtn = document.getElementById("previewClipBtn");
+    const downloadClipBtn = document.getElementById("downloadClipBtn");
+    const previewFrame = document.getElementById("previewFrame");
+    const ytPreviewIframe = document.getElementById("ytPreviewIframe");
+
+    // Theme Toggle
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      themeBtn.textContent = document.body.classList.contains("dark") ? "☀" : "☾";
+    });
+
+    // Slide Drawer
+    const drawer = document.getElementById("drawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      drawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+    });
+    const closeDrawer = () => {
+      drawer.classList.remove("open");
+      drawerBackdrop.classList.remove("open");
+    };
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    document.getElementById("navClipper").addEventListener("click", () => {
+      closeDrawer();
+      resultPanel.classList.add("show");
+      if (!qualityGrid.children.length) renderQualities(DEFAULT_QUALITIES);
+      document.getElementById("clipSection").scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.getElementById("navDownloader").addEventListener("click", () => {
+      closeDrawer();
+      videoInput.focus();
+    });
+
+    // Time Helpers
+    function secToHMS(sec) {
+      sec = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function hmsToSec(hms) {
+      const parts = String(hms).trim().split(":").map(Number);
+      if (parts.some(isNaN)) return 0;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    }
+
+    function syncClipUI() {
+      let s = Number(startRange.value);
+      let e = Number(endRange.value);
+      if (e <= s) {
+        e = s + 5;
+        endRange.value = e;
+      }
+      startSecText.textContent = `${s}s`;
+      endSecText.textContent = `${e}s`;
+      startTimeInput.value = secToHMS(s);
+      endTimeInput.value = secToHMS(e);
+      clipDurationLabel.textContent = `${secToHMS(s)} → ${secToHMS(e)}`;
+    }
+
+    startRange.addEventListener("input", syncClipUI);
+    endRange.addEventListener("input", syncClipUI);
+
+    startTimeInput.addEventListener("change", () => {
+      startRange.value = hmsToSec(startTimeInput.value);
+      syncClipUI();
+    });
+
+    endTimeInput.addEventListener("change", () => {
+      endRange.value = hmsToSec(endTimeInput.value);
+      syncClipUI();
+    });
+
+    function extractYouTubeId(url) {
+      const match = url.match(/(?:youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]{11})/);
+      return match ? match[1] : null;
+    }
+
+    function renderQualities(formats) {
+      qualityGrid.innerHTML = "";
+      formats.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "q-btn";
+        btn.innerHTML = `<span>${item.quality}</span><span class="q-tag">${item.ext.toUpperCase()}</span>`;
+        btn.addEventListener("click", () => triggerDownload(item));
+        qualityGrid.appendChild(btn);
+      });
+    }
+
+    function triggerDownload(item) {
+      const url = videoInput.value.trim();
+      if (!url) {
+        statusMsg.textContent = "Age YouTube link paste koro!";
+        return;
+      }
+      const dlUrl = `${BACKEND_URL}/api/download?url=${encodeURIComponent(url)}&height=${item.height || 720}&type=${item.type}`;
+      statusMsg.textContent = `${item.quality} download start hocche...`;
+      window.open(dlUrl, "_blank");
+    }
+
+    // Download Button Click -> Fetch Qualities
+    downloadMainBtn.addEventListener("click", async () => {
+      const url = videoInput.value.trim();
+      if (!url) {
+        statusMsg.textContent = "Please paste a YouTube video link first.";
+        return;
+      }
+
+      const ytId = extractYouTubeId(url);
+      resultPanel.classList.add("show");
+      renderQualities(DEFAULT_QUALITIES);
+
+      if (ytId) {
+        thumbImg.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+        videoTitle.textContent = `YouTube Video (${ytId})`;
+      }
+
+      statusMsg.textContent = "Fetching video qualities from Render server...";
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/info`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to fetch info");
+
+        videoTitle.textContent = data.title || "YouTube Video";
+        if (data.thumbnail) thumbImg.src = data.thumbnail;
+        if (data.duration) {
+          videoSub.textContent = `Duration: ${secToHMS(data.duration)} • Select Quality`;
+          const maxSec = Math.max(30, Number(data.duration));
+          startRange.max = maxSec;
+          endRange.max = maxSec;
+          endRange.value = Math.min(30, maxSec);
+          syncClipUI();
+        }
+        if (Array.isArray(data.formats) && data.formats.length) {
+          renderQualities(data.formats);
+        }
+        statusMsg.textContent = "Shob quality option load hoyeche!";
+      } catch (err) {
+        statusMsg.textContent = `Backend message: ${err.message} (Default quality list active)`;
+      }
+    });
+
+    // Preview Clip Segment
+    previewClipBtn.addEventListener("click", () => {
+      const ytId = extractYouTubeId(videoInput.value.trim());
+      if (!ytId) {
+        statusMsg.textContent = "Preview-er jonno valid YouTube link dao.";
+        return;
+      }
+      const s = hmsToSec(startTimeInput.value);
+      const e = hmsToSec(endTimeInput.value);
+      ytPreviewIframe.src = `https://www.youtube.com/embed/${ytId}?start=${s}&end=${e}&autoplay=1`;
+      previewFrame.classList.add("show");
+    });
+
+    // Download Clipped Video (Start to End)
+    downloadClipBtn.addEventListener("click", () => {
+      const url = videoInput.value.trim();
+      if (!url) {
+        statusMsg.textContent = "Age YouTube link paste koro!";
+        return;
+      }
+      const s = startTimeInput.value.trim() || "00:00:00";
+      const e = endTimeInput.value.trim() || "00:00:30";
+      const clipUrl = `${BACKEND_URL}/api/clip?url=${encodeURIComponent(url)}&start=${encodeURIComponent(s)}&end=${encodeURIComponent(e)}&height=720`;
+      statusMsg.textContent = `Cutting clip (${s} to ${e})...`;
+      window.open(clipUrl, "_blank");
+    });
+
+    syncClipUI();
+  </script>
+</body>
+</html>
